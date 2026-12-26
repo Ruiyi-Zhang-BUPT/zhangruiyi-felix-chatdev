@@ -1,8 +1,13 @@
-"""ChatDev 的 ACPs-R 侧车适配层：能力登记（ticket 01）。
+"""ChatDev 的 ACPs-R 侧车适配层：能力登记（ticket 01）与受控流程（ticket 02）。
 
 本模块把「ChatDev 工作流运行」（A2A skill ``chatdev.workflow.run``）与「ChatDev 模板
 目录」（MCP tool ``chatdev.workflow.list``）声明登记到共享核心的 ``ACPsGateway``；
 是否放行一次交互始终由网关的登记、同意、策略与脱敏决定，本层不自行放行数据。
+
+``run_workflow`` 组装 A2A Message 并声明 ``sensitive_personal``，经网关放行并脱敏
+（如 ``contact_phone``）后才由 A2A handler 调 ``upstream.run_workflow``；
+``list_workflows`` 以 ``query`` / ``limit`` 调 MCP 工具并声明 ``internal``，经网关
+字段白名单、策略与审计后由 MCP handler 过滤 ``upstream.list_workflows()``。
 
 公开属性
 --------
@@ -14,9 +19,9 @@
     ``ChatDevUpstream``：默认 ``StubChatDev``；``StubChatDev.calls`` 记录上游收到的
     工作流调用参数（``task_prompt`` / ``template`` / ``session_name``）。
 
-两个 handler 目前是 ticket 02 之前的占位实现：A2A handler 把已放行的消息交给
-``upstream.run_workflow``，返回 A2A Message 形状（``parts[0]["data"]`` 为上游结果）；
-MCP handler 调 ``upstream.list_workflows`` 并按 ``query`` / ``limit`` 过滤。
+A2A handler 把已放行的消息交给 ``upstream.run_workflow``，返回 A2A Message 形状
+（``parts[0]["data"]`` 为上游结果）；MCP handler 调 ``upstream.list_workflows``
+并按 ``query`` / ``limit`` 过滤。
 """
 
 from __future__ import annotations
@@ -28,7 +33,12 @@ from typing import Any
 from acps_refactored.adapters.a2a import A2AAgentStub
 from acps_refactored.adapters.mcp import McpToolStub
 from acps_refactored.gateway import ACPsGateway
-from acps_refactored.models import ActorState, CapabilityRecord, DataClass
+from acps_refactored.models import (
+    ActorState,
+    CapabilityRecord,
+    DataClass,
+    InvocationResult,
+)
 
 from .upstream import (
     DEFAULT_SESSION_NAME,
@@ -132,10 +142,72 @@ class ChatDevACPS:
         ]
         return [record for record in records if record is not None]
 
-    # ------------------------------------------------------- 占位 handler（ticket 02 完善）
+    # ------------------------------------------------------------- 受控调用
+
+    def run_workflow(
+        self,
+        *,
+        actor: str,
+        task_prompt: str,
+        consent_id: str | None,
+        template: str = DEFAULT_TEMPLATE,
+        contact_phone: str | None = None,
+        trace_id: str | None = None,
+    ) -> InvocationResult:
+        """经网关提交 ChatDev 工作流任务；声明 ``sensitive_personal``。
+
+        网关放行并脱敏后，A2A handler 才调上游；拒绝时返回 ``allowed=False`` 且
+        ``result`` / ``forwarded_payload`` 为 ``None``。``contact_phone`` 仅在非
+        ``None`` 时进入 message 的 ``parts[0]["data"]``。
+        """
+        data: dict[str, Any] = {"task_prompt": task_prompt, "template": template}
+        if contact_phone is not None:
+            data["contact_phone"] = contact_phone
+        message = {
+            "messageId": uuid.uuid4().hex,
+            "role": "ROLE_USER",
+            "parts": [{"data": data}],
+        }
+        return self.gateway.invoke_a2a_skill(
+            actor=actor,
+            skill_id=WORKFLOW_SKILL_ID,
+            message=message,
+            purpose=PURPOSE,
+            consent_id=consent_id,
+            agent=self.agent,
+            trace_id=trace_id,
+            declared_classes=("sensitive_personal",),
+        )
+
+    def list_workflows(
+        self,
+        *,
+        actor: str,
+        consent_id: str | None,
+        query: str = "",
+        limit: int = 10,
+        trace_id: str | None = None,
+    ) -> InvocationResult:
+        """经网关查询 ChatDev 模板目录；声明 ``internal``。
+
+        参数只有已登记的 ``query`` / ``limit`` 两个字段，仍由网关的字段白名单
+        校验；拒绝时返回 ``allowed=False`` 且不调用 MCP stub / 上游。
+        """
+        return self.gateway.invoke_mcp_tool(
+            actor=actor,
+            tool_name=WORKFLOW_LIST_TOOL_ID,
+            arguments={"query": query, "limit": limit},
+            purpose=PURPOSE,
+            consent_id=consent_id,
+            stub=self.mcp,
+            trace_id=trace_id,
+            declared_classes=("internal",),
+        )
+
+    # ------------------------------------------------------------- handler
 
     def _handle_workflow_message(self, message: dict) -> dict:
-        """A2A handler 占位：取已放行消息里的 data，调上游并回 A2A Message。"""
+        """A2A handler：取已放行消息里的 data，调上游并回 A2A Message。"""
         data: dict[str, Any] = {}
         for part in message.get("parts", []):
             if isinstance(part, dict) and isinstance(part.get("data"), dict):
@@ -159,7 +231,7 @@ class ChatDevACPS:
         }
 
     def _handle_list_workflows(self, arguments: dict) -> dict:
-        """MCP handler 占位：调上游模板目录并按 query/limit 过滤。"""
+        """MCP handler：调上游模板目录并按 query/limit 过滤。"""
         workflows = list(self.upstream.list_workflows())
         query = arguments.get("query")
         if isinstance(query, str) and query.strip():
