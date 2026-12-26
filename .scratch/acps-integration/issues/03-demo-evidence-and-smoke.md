@@ -7,10 +7,14 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] demo 输出四件套，计数稳定，engine=stub
-- [ ] conformance cases 字段对齐 oracle schema 且可 JSON 序列化
-- [ ] live-smoke 记录 healthz 状态与 workflows 数量并标明未跑真实工作流
-- [ ] README/边界/复跑命令就位；`scripts/verify.sh` 可复跑
-- [ ] pytest 仍全绿
+- [x] demo 输出四件套，计数稳定，engine=stub
+- [x] conformance cases 字段对齐 oracle schema 且可 JSON 序列化
+- [x] live-smoke 记录 healthz 状态与 workflows 数量并标明未跑真实工作流
+- [x] README/边界/复跑命令就位；`scripts/verify.sh` 可复跑
+- [x] pytest 仍全绿
+
+## Comments
+
+- 2026-12-26 lead: 已合并；52 passed；check-trace 3/3；verify-ledger OK；live-smoke healthz 204 + workflows 42（live-health-and-catalog）。
