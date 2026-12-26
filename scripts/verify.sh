@@ -2,6 +2,8 @@
 # ChatDev × ACPs-R 复核：pytest → demo → 独立 oracle check-trace → verify-ledger。
 #
 # 输出同时写入 evidence/verify-output.txt；任一步失败即非零退出。
+# 证据里的产物路径一律为仓库相对路径（相对运行本脚本的检出），`root` 打印主检出路径，
+# 因此 ticket worktree 跑出的证据不会把 `.worktrees/...` 绝对路径带进提交。
 # 可选环境变量：
 #   CHATDEV_PYTHON      运行 pytest / chatdev_acps 的 Python
 #                       （默认 $ROOT/.venv/bin/python；worktree 回退到主检出 .venv）
@@ -21,6 +23,8 @@ MAIN_ROOT=""
 if [[ -n "$GIT_COMMON_DIR" ]]; then
   MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
 fi
+# 主检出（证据显示用）；实际执行与产物写入相对运行本脚本的检出（ROOT）。
+PROJECT_ROOT="${MAIN_ROOT:-$ROOT}"
 
 PYTHON="${CHATDEV_PYTHON:-}"
 if [[ -z "$PYTHON" ]]; then
@@ -54,7 +58,8 @@ fi
 
 {
   echo "== ChatDev × ACPs-R verify =="
-  echo "root: $ROOT"
+  echo "root: $PROJECT_ROOT"
+  echo "paths: repo-relative (evidence/)"
   echo "python: $PYTHON"
   echo "testtools: $TESTTOOLS"
   echo "oracle python: $ORACLE_PYTHON"
@@ -63,13 +68,13 @@ fi
   ( cd "$ROOT" && PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$PYTHON" -m pytest -o addopts= -q )
   echo
   echo "== 2/4 demo =="
-  ( cd "$ROOT" && PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$PYTHON" -m chatdev_acps.cli demo --out "$ROOT/evidence/demo" )
+  ( cd "$ROOT" && PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$PYTHON" -m chatdev_acps.cli demo --out evidence/demo )
   echo
   echo "== 3/4 oracle check-trace =="
-  ( cd "$ROOT" && PYTHONPATH="$TESTTOOLS/src" "$ORACLE_PYTHON" -m acps_oracle.cli check-trace "$ROOT/evidence/demo/conformance-cases.json" --out "$ROOT/evidence/demo/oracle-check-trace.json" )
+  ( cd "$ROOT" && PYTHONPATH="$TESTTOOLS/src" "$ORACLE_PYTHON" -m acps_oracle.cli check-trace evidence/demo/conformance-cases.json --out evidence/demo/oracle-check-trace.json )
   echo
   echo "== 4/4 oracle verify-ledger =="
-  ( cd "$ROOT" && PYTHONPATH="$TESTTOOLS/src" "$ORACLE_PYTHON" -m acps_oracle.cli verify-ledger "$ROOT/evidence/demo/audit-ledger.jsonl" --out "$ROOT/evidence/demo/oracle-verify-ledger.json" )
+  ( cd "$ROOT" && PYTHONPATH="$TESTTOOLS/src" "$ORACLE_PYTHON" -m acps_oracle.cli verify-ledger evidence/demo/audit-ledger.jsonl --out evidence/demo/oracle-verify-ledger.json )
   echo
   echo "verify: PASS"
 } 2>&1 | tee "$OUT"

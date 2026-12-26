@@ -10,10 +10,10 @@
       ],
       "decision": "allow",
       "event_type": "interaction.decision",
-      "forwarded_digest": "d3ef5e76a9a487b411734c7a9ae201aa00ac6d2be81c007dc436ad995b9b3547",
-      "hash": "cb665b7e9cb502323b0ec870b5b71082cc8fb88e499718036bd0ac9b80943ec0",
+      "forwarded_digest": "b9e216b9670777a7213538ae373f20a1996c529397b2668292a1ea1b4addb4e9",
+      "hash": "fbf6b7d3255c8a04be20a745cd8614494ddd189241d0d82893b22c92d3c37947",
       "masked": true,
-      "message_id": "31de977c54f24fe7940889bcc6140548",
+      "message_id": "493f4a803a924b079fa901af50a26124",
       "obligations": [
         "AUDIT",
         "RETENTION",
@@ -22,11 +22,11 @@
       "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
       "purpose": "software-development",
       "reasons": [],
-      "request_digest": "33154e73530196ca9ca00ec92909f5cd39a7ad09367e1cccc1b6e20e41479a04",
+      "request_digest": "05a117af3cb3bab3f93b79ba32175e41c7222f4d61f22188bd30968ac034158b",
       "seq": 1,
       "task_id": null,
       "trace_id": "demo-chatdev-run-allow",
-      "ts": "2026-12-26T03:44:10Z"
+      "ts": "2026-12-26T12:00:00Z"
     }
   ],
   "demo-chatdev-run-deny": [
@@ -41,20 +41,20 @@
       "decision": "deny",
       "event_type": "interaction.decision",
       "forwarded_digest": null,
-      "hash": "43b2ef0ac73f42b978dd320b0e953f810f7df75227c776f14e311cb7e87730af",
+      "hash": "abfd08e172763a8d568a31a1618d4e0057c0a58c5ddeddc5eacd27e6e7322f57",
       "masked": false,
-      "message_id": "0ef425000d6241938d6f1da3085263bc",
+      "message_id": "8a1ff30d9f50443f88e6bd866d451be9",
       "obligations": [],
-      "prev_hash": "cb665b7e9cb502323b0ec870b5b71082cc8fb88e499718036bd0ac9b80943ec0",
+      "prev_hash": "fbf6b7d3255c8a04be20a745cd8614494ddd189241d0d82893b22c92d3c37947",
       "purpose": "software-development",
       "reasons": [
         "CONSENT_MISSING"
       ],
-      "request_digest": "9d37f82079c9ad3c93fe5b92f6356bcf45db473e3f93eafaf10c7b456bc55015",
+      "request_digest": "c2562e60f5f061b6635cb0bf74f3720d11da567699b6e8858ab03f8d6cc4c42d",
       "seq": 2,
       "task_id": null,
       "trace_id": "demo-chatdev-run-deny",
-      "ts": "2026-12-26T03:44:10Z"
+      "ts": "2026-12-26T12:00:00Z"
     }
   ],
   "demo-chatdev-list-allow": [
@@ -69,19 +69,19 @@
       "decision": "allow",
       "event_type": "interaction.decision",
       "forwarded_digest": "802347193e629e49d8602b21b63004eaa9df2d76f96dcd635d53141d46707830",
-      "hash": "92d72966edbee56b435c9517e3b766875fe2ef60d42d891f641e022845d2c3a4",
+      "hash": "11ec0f432a1afc1b53783052cb143b6917d7bc97491e927767994dc1c506014e",
       "masked": false,
       "obligations": [
         "AUDIT",
         "RETENTION"
       ],
-      "prev_hash": "43b2ef0ac73f42b978dd320b0e953f810f7df75227c776f14e311cb7e87730af",
+      "prev_hash": "abfd08e172763a8d568a31a1618d4e0057c0a58c5ddeddc5eacd27e6e7322f57",
       "purpose": "software-development",
       "reasons": [],
       "request_digest": "802347193e629e49d8602b21b63004eaa9df2d76f96dcd635d53141d46707830",
       "seq": 3,
       "trace_id": "demo-chatdev-list-allow",
-      "ts": "2026-12-26T03:44:10Z"
+      "ts": "2026-12-26T12:00:00Z"
     }
   ]
 }

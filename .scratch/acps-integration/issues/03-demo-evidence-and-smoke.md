@@ -9,7 +9,7 @@
 
 **Status:** done
 
-- [x] demo 输出四件套，计数稳定，engine=stub
+- [x] demo 输出五件套（report.json / audit-ledger.jsonl / trace.json / conformance-cases.json / summary.md），计数稳定，engine=stub
 - [x] conformance cases 字段对齐 oracle schema 且可 JSON 序列化
 - [x] live-smoke 记录 healthz 状态与 workflows 数量并标明未跑真实工作流
 - [x] README/边界/复跑命令就位；`scripts/verify.sh` 可复跑

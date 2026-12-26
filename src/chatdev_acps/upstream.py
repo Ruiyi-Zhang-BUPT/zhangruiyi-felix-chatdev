@@ -9,6 +9,9 @@
 * ``POST /api/workflow/run`` → JSON ``yaml_file`` / ``task_prompt`` / ``session_name``。
 
 网络错误、非预期 HTTP 状态或响应形状不符都统一抛 ``ChatDevUnavailable``。
+``base_url`` 只允许 ``scheme://host[:port][/path]``：含 userinfo（``user:pass@``）、
+query 或 fragment 的 URL 在构造 ``HttpChatDev`` 时即被拒绝（错误文本不回显 URL），
+因此凭据不会进入报告、错误或日志。
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ import json
 import urllib.error
 import urllib.request
 from typing import Any, Protocol, runtime_checkable
+from urllib.parse import urlsplit
 
 __all__ = [
     "ChatDevUnavailable",
@@ -28,6 +32,7 @@ __all__ = [
     "HttpChatDev",
     "STUB_WORKFLOWS",
     "StubChatDev",
+    "validate_base_url",
 ]
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8640"
@@ -44,20 +49,53 @@ class ChatDevUnavailable(RuntimeError):
     """ChatDev 上游不可达，或 HTTP 状态/响应不符合契约。"""
 
 
+def validate_base_url(base_url: str) -> str:
+    """Validate and normalize a ChatDev base URL; reject credentials and query/fragment.
+
+    Only ``http(s)://host[:port][/path]`` is accepted. Userinfo (``user:password@``),
+    query strings, fragments and whitespace/control characters are rejected with a
+    ``ValueError`` whose message never echoes the input, so a URL carrying a token
+    cannot leak into reports, errors or logs. Trailing slashes are stripped.
+    """
+    raw = str(base_url)
+    if not raw:
+        raise ValueError("base_url must not be empty")
+    if any(ch.isspace() or ord(ch) < 0x20 for ch in raw):
+        raise ValueError("base_url must not contain whitespace or control characters")
+    parts = urlsplit(raw)
+    if parts.scheme not in ("http", "https"):
+        raise ValueError("base_url must use the http or https scheme")
+    if not parts.hostname:
+        raise ValueError("base_url must include a host")
+    if "@" in parts.netloc or parts.username is not None or parts.password is not None:
+        raise ValueError("base_url must not contain userinfo (user:password@)")
+    if "?" in raw or "#" in raw:
+        raise ValueError("base_url must not contain a query string or fragment")
+    if parts.query or parts.fragment:
+        raise ValueError("base_url must not contain a query string or fragment")
+    return raw.rstrip("/")
+
+
 @runtime_checkable
 class ChatDevUpstream(Protocol):
     """ChatDev 工作流能力的上游边界。"""
 
-    def health(self) -> dict: ...
+    def health(self) -> dict[str, Any]:
+        """Return an upstream health summary (``status``/``http_status``/...)."""
+        ...
 
-    def list_workflows(self) -> list[str]: ...
+    def list_workflows(self) -> list[str]:
+        """Return the available workflow template names."""
+        ...
 
     def run_workflow(
         self,
         task_prompt: str,
         template: str = DEFAULT_TEMPLATE,
         session_name: str = DEFAULT_SESSION_NAME,
-    ) -> dict: ...
+    ) -> dict[str, Any]:
+        """Run one workflow task and return the upstream result object."""
+        ...
 
 
 class StubChatDev:
@@ -66,10 +104,12 @@ class StubChatDev:
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
 
-    def health(self) -> dict:
+    def health(self) -> dict[str, Any]:
+        """Return the fixed stub health summary (``engine=stub``)."""
         return {"status": "ok", "engine": "stub"}
 
     def list_workflows(self) -> list[str]:
+        """Return the fixed three stub workflow templates."""
         return list(STUB_WORKFLOWS)
 
     def run_workflow(
@@ -77,7 +117,8 @@ class StubChatDev:
         task_prompt: str,
         template: str = DEFAULT_TEMPLATE,
         session_name: str = DEFAULT_SESSION_NAME,
-    ) -> dict:
+    ) -> dict[str, Any]:
+        """Record the call and return a fixed ``completed`` stub result."""
         self.calls.append(
             {
                 "task_prompt": task_prompt,
@@ -104,13 +145,17 @@ def _parse_json(raw: bytes) -> Any:
 
 
 class HttpChatDev:
-    """本地 ChatDev 上游的 HTTP 客户端（默认 ``http://127.0.0.1:8640``）。"""
+    """本地 ChatDev 上游的 HTTP 客户端（默认 ``http://127.0.0.1:8640``）。
+
+    ``base_url`` 经 ``validate_base_url`` 校验后才保存；含 userinfo/query/fragment
+    的 URL 抛 ``ValueError``，不发起任何请求，也不把原 URL 写进异常文本。
+    """
 
     def __init__(self, base_url: str = DEFAULT_BASE_URL, timeout: float = 10.0) -> None:
-        self.base_url = str(base_url).rstrip("/")
+        self.base_url = validate_base_url(base_url)
         self.timeout = float(timeout)
 
-    def health(self) -> dict:
+    def health(self) -> dict[str, Any]:
         """GET ``/healthz``；200/204 返回 ok 摘要，其余情况抛 ``ChatDevUnavailable``。"""
         status, raw = self._request("GET", "/healthz")
         if status not in (200, 204):
@@ -149,7 +194,7 @@ class HttpChatDev:
         task_prompt: str,
         template: str = DEFAULT_TEMPLATE,
         session_name: str = DEFAULT_SESSION_NAME,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """POST ``/api/workflow/run``，返回上游 JSON 对象（同步完成时含 ``final_message``）。"""
         status, raw = self._request(
             "POST",

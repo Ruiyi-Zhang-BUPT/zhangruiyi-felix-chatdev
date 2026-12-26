@@ -33,7 +33,9 @@
 - stub：engine=stub，ChatDev 上游为进程内 StubChatDev 降级桩，返回固定结果，未调用真实 LLM 或真实 ChatDev 工作流。
 - 非生产：本 demo 仅用于本地证据与联调，不代表生产部署、生产可用性或服务等级。
 - 非合规认证：不构成 393 号文合规认证、测评通过或法律意见。
-- 未验证真实 LLM 工作流：live-smoke 只实测 /healthz 与 /api/workflows，未运行真实工作流（模型网关 8080 不可用）。
+- 未验证真实 LLM 工作流：live-smoke 只实测 /healthz 与 /api/workflows，未运行真实工作流，也未探测模型网关是否可用。
 - 账本是本地 SM3 哈希链，只写摘要、分级与决定，不含原始载荷；无法独自发现整链重写或末尾截断。
+- PII 扫描边界（核心架构 §8-12）：v0.1 只对整值精确匹配的叶子字段脱敏；task_prompt 等自由文本里内嵌的手机号、邮箱、身份证号不会被扫描或改写。
+- 声明 sensitive 的字段若没有可识别模式，不保证被替换：本适配层无条件声明 sensitive_personal，MASK 义务成立不代表载荷已改写；生产启用前需要核心 fail-closed 或接入分类字典。
 
 复跑：`.venv/bin/python -m chatdev_acps.cli demo --out evidence/demo`；`scripts/verify.sh` 串起 pytest、demo 与独立 oracle 的 `check-trace` / `verify-ledger`。

@@ -6,7 +6,9 @@ ChatDev 的一个 YAML 工作流文件（`yaml_file`），描述多个智能体�
 _Avoid_: 剧本、流程
 
 **工作流任务**：
-一次工作流运行请求：`task_prompt`（业务需求）+ `session_name` + 模板。
+一次工作流运行请求：`task_prompt`（业务需求）+ 模板（`template`，默认 `ChatDev_v1.yaml`），
+可选 `contact_phone`。公开 API `ChatDevACPS.run_workflow` 不接受 `session_name`；上游
+`session_name` 在 v0.1 恒为适配层默认值 `acps-session`，不可配置。
 _Avoid_: 任务、作业
 
 **ChatDev 工作流智能体**：

@@ -11,6 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Iterator
 
+import pytest
+
 from acps_refactored.audit import AuditLedger
 from acps_refactored.conformance import CONFORMANCE_SCHEMA
 from chatdev_acps.adapter import (
@@ -19,7 +21,17 @@ from chatdev_acps.adapter import (
     WORKFLOW_LIST_TOOL_ID,
     WORKFLOW_SKILL_ID,
 )
-from chatdev_acps.cli import LIVE_SMOKE_SCHEMA, REPORT_SCHEMA, main
+from chatdev_acps.cli import (
+    LIVE_NOTE as CLI_LIVE_NOTE,
+)
+from chatdev_acps.cli import (
+    LIVE_SMOKE_SCHEMA,
+    REPORT_SCHEMA,
+    build_live_smoke_report,
+    main,
+    run_live_smoke,
+)
+from chatdev_acps.upstream import HttpChatDev
 
 TRACE_IDS = [
     "demo-chatdev-run-allow",
@@ -45,7 +57,7 @@ LIVE_WORKFLOWS = [
     "demo_code.yaml",
     "extra_template.yaml",
 ]
-LIVE_NOTE = "未运行真实工作流（模型网关 8080 不可用）"
+LIVE_NOTE = "未验证真实 LLM 工作流"
 
 
 def run_demo(out: Path) -> int:
@@ -87,8 +99,11 @@ def test_demo_writes_five_artifacts_and_report_counts(tmp_path: Path) -> None:
         "非生产",
         "非合规认证",
         "未验证真实 LLM 工作流",
+        "自由文本",
+        "不保证被替换",
     ):
         assert phrase in boundaries, phrase
+    assert "8080" not in boundaries
 
 
 def test_demo_report_paths_show_allow_mask_deny_and_catalog(tmp_path: Path) -> None:
@@ -513,3 +528,139 @@ def test_cli_help_returns_zero(capsys) -> None:
     assert main(["--help"]) == 0
     assert main(["demo", "--help"]) == 0
     assert "live-smoke" in capsys.readouterr().out
+
+
+def test_demo_ledger_timestamps_equal_fixed_clock_and_match_report_and_summary(
+    tmp_path: Path,
+) -> None:
+    out = tmp_path / "demo"
+    assert run_demo(out) == 0
+
+    lines = [
+        json.loads(line)
+        for line in (out / "audit-ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(lines) == 3
+    assert {line["ts"] for line in lines} == {FIXED_NOW_ISO}
+
+    trace = read_json(out / "trace.json")
+    for trace_id in TRACE_IDS:
+        assert trace[trace_id][0]["ts"] == FIXED_NOW_ISO
+
+    report = read_json(out / "report.json")
+    assert report["generated_at"] == report["fixed_now"] == FIXED_NOW_ISO
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert f"`{FIXED_NOW_ISO}`" in summary
+    # 重跑仍落固定时钟（核心 gateway.clock 提供事件 ts）。
+    assert run_demo(out) == 0
+    rerun_ts = {
+        json.loads(line)["ts"]
+        for line in (out / "audit-ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    }
+    assert rerun_ts == {FIXED_NOW_ISO}
+
+
+def test_boundaries_in_report_and_readme_cover_known_masking_gaps(tmp_path: Path) -> None:
+    out = tmp_path / "demo"
+    assert run_demo(out) == 0
+    report = read_json(out / "report.json")
+    boundaries = report["boundaries"]
+    assert len(boundaries) == 8
+    assert any("自由文本" in item and "不会被扫描" in item for item in boundaries)
+    assert any("不保证被替换" in item for item in boundaries)
+    assert any("§8-12" in item for item in boundaries)
+
+    readme = (
+        Path(__file__).resolve().parents[1] / "README.md"
+    ).read_text(encoding="utf-8")
+    assert "自由文本" in readme and "不保证" in readme
+
+
+def test_live_note_is_scope_only_and_never_mentions_port_8080(tmp_path: Path) -> None:
+    assert CLI_LIVE_NOTE == LIVE_NOTE == "未验证真实 LLM 工作流"
+    assert "8080" not in LIVE_NOTE
+    out = tmp_path / "demo"
+    assert run_demo(out) == 0
+    for name in ("report.json", "summary.md"):
+        assert "8080" not in (out / name).read_text(encoding="utf-8"), name
+    assert "8080" not in json.dumps(read_json(out / "report.json"), ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://alice:s3cr3t@127.0.0.1:9/?token=TOPSECRET",
+        "http://127.0.0.1:9/?token=TOPSECRET",
+        "http://127.0.0.1:9/#frag-s3cr3t-TOPSECRET",
+        "http://alice:s3cr3t@127.0.0.1:9",
+        "ftp://127.0.0.1:9",
+        "http:///nohost",
+        "",
+        " http://127.0.0.1:9 ",
+    ],
+)
+def test_http_chatdev_rejects_unsafe_base_urls_without_echoing_them(
+    base_url: str,
+) -> None:
+    with pytest.raises(ValueError) as excinfo:
+        HttpChatDev(base_url)
+    message = str(excinfo.value)
+    assert "s3cr3t" not in message
+    assert "TOPSECRET" not in message
+
+
+def test_live_smoke_rejects_url_with_userinfo_or_query_token(
+    tmp_path: Path, capsys
+) -> None:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    secret_url = f"http://alice:s3cr3t@127.0.0.1:{port}/?token=TOPSECRET"
+    out = tmp_path / "live-smoke-bad.json"
+
+    rc = main(
+        [
+            "live-smoke",
+            "--out",
+            str(out),
+            "--base-url",
+            secret_url,
+            "--timeout",
+            "0.2",
+        ]
+    )
+    assert rc == 1
+    assert not out.exists()
+    captured = capsys.readouterr()
+    assert "s3cr3t" not in captured.out + captured.err
+    assert "TOPSECRET" not in captured.out + captured.err
+    assert "userinfo" in (captured.out + captured.err).lower()
+
+    with pytest.raises(ValueError) as excinfo:
+        build_live_smoke_report(secret_url, timeout=0.2)
+    assert "s3cr3t" not in str(excinfo.value)
+    assert "TOPSECRET" not in str(excinfo.value)
+    assert not out.exists()
+
+    with pytest.raises(ValueError) as excinfo:
+        run_live_smoke(out, base_url=secret_url, timeout=0.2)
+    assert "s3cr3t" not in str(excinfo.value)
+    assert "TOPSECRET" not in str(excinfo.value)
+    assert not out.exists()
+
+
+def test_live_smoke_report_never_contains_credentials_after_sanitizing(
+    tmp_path: Path,
+) -> None:
+    # 合法 URL 的 base_url / health.base_url 原样记录；报告全文不含任何凭据片段。
+    out = tmp_path / "live-smoke.json"
+    with _live_server() as (base_url, _seen):
+        report = run_live_smoke(out, base_url=base_url + "/", timeout=2)
+    assert report["base_url"] == base_url
+    assert report["health"]["base_url"] == base_url
+    text = out.read_text(encoding="utf-8")
+    assert "s3cr3t" not in text
+    assert "TOPSECRET" not in text
+    assert "token" not in text.lower()

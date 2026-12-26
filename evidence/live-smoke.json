@@ -1,6 +1,6 @@
 {
   "schema": "acps-r-chatdev-live-smoke/v0.1",
-  "at": "2026-12-26T03:43:47Z",
+  "at": "2026-12-26T03:52:59Z",
   "base_url": "http://127.0.0.1:8640",
   "reachable": true,
   "health": {
@@ -17,5 +17,5 @@
     ]
   },
   "engine": "live-health-and-catalog",
-  "note": "未运行真实工作流（模型网关 8080 不可用）"
+  "note": "未验证真实 LLM 工作流"
 }

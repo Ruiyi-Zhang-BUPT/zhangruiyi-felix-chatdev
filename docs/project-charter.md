@@ -22,7 +22,8 @@ ChatDev 的强项是把软件需求拆给 CEO/CTO/程序员/测试等多个角�
 2. `chatdev_acps` 作为侧车适配层使用共享 `ACPsGateway`：有同意时工作流任务照常执行（stub 或
    live list），合成手机号在进入上游前默认脱敏；无同意/未登记/撤销/级别不符被拒且不调用上游。
 3. 每次允许/拒绝写 `interaction.decision` 到 SM3 哈希链；导出 conformance cases 给独立 oracle。
-4. 产出可复跑 demo 证据；live-smoke 测试 `healthz` 与 `/api/workflows`（实测 200）。
+4. 产出可复跑 demo 证据；live-smoke 实测 `/healthz` 与 `/api/workflows`（本分支 2026-12-26
+   实测 204 / 200，见 `evidence/live-smoke.json` 与 `evidence/upstream-api-probe.txt`）。
 
 ## 3. 能力与数据契约
 
@@ -35,14 +36,16 @@ ChatDev 的强项是把软件需求拆给 CEO/CTO/程序员/测试等多个角�
   `1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ`；ARSP salt `0x1234`。
 - 同意：`ConsentGrant(consent_id="consent-chatdev-001", ...)`，覆盖两个能力、用途
   `software-development`、`data_classes=("sensitive_personal","internal")`、`allow_raw=False`。
-- 上游接口（`HttpChatDev`）：`GET /healthz`（204）、`GET /api/workflows`（JSON `workflows: []`）、
-  `POST /api/workflow/run`（JSON；`yaml_file`、`task_prompt`、`session_name`）。v0.1 live-smoke
-  只用前两个；不在验收中跑真实 LLM 工作流。
+- 上游接口（`HttpChatDev`）：`GET /healthz`（204）、`GET /api/workflows`（JSON `workflows: []`）
+  由本分支 live-smoke 实测（见 `evidence/upstream-api-probe.txt`）；`POST /api/workflow/run`
+  （JSON；`yaml_file`、`task_prompt`、`session_name`）字段取自上游源码、未实测。v0.1 live-smoke
+  只用前两个 GET；不在验收中跑真实 LLM 工作流。
 
 ## 4. 不在范围
 
 - 不修改 ChatDev 上游源码或已部署镜像/Chart（企业补丁保持原样）。
-- 不跑真实 LLM 工作流作验收（模型网关 8080 不可用；见基线审计）；`StubChatDev` 用于确定性路径。
+- 不跑真实 LLM 工作流作验收（未验证真实 LLM 工作流，模型网关可用性未探测；见 ADR 0003）；
+  `StubChatDev` 用于确定性路径。
 - 不实现 A2A HTTP/SSE、mTLS、CAI、持久化注册中心。
 - 不将测试通过表述为符合 393 号文评测。
 
@@ -56,8 +59,9 @@ ChatDev 的强项是把软件需求拆给 CEO/CTO/程序员/测试等多个角�
 ## 6. 验收标准
 
 - AC-CD-1：pytest 全绿，覆盖能力登记/发现、正向脱敏、无同意拒绝、未登记 actor、撤销同意、声明级别门槛。
-- AC-CD-2：`python -m chatdev_acps.cli demo --out evidence/demo` 产出 report.json、audit-ledger.jsonl、
-  conformance-cases.json、summary.md，ledger verify 通过。
+- AC-CD-2：`python -m chatdev_acps.cli demo --out evidence/demo` 产出五件套：report.json、
+  audit-ledger.jsonl、trace.json、conformance-cases.json、summary.md；ledger verify 通过，
+  账本 `ts` 与报告 `fixed_now` 同为 `2026-12-26T12:00:00Z`。
 - AC-CD-3：独立 oracle `check-trace` / `verify-ledger` 对本案证据通过。
 - AC-CD-4：live-smoke 记录 `/healthz` 与 `/api/workflows` 实测结果，并写清未跑真实工作流。
 - AC-CD-5：两轴代码评审报告存在，fix 后复审通过。

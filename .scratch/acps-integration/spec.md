@@ -18,7 +18,7 @@ ChatDev 的多角色工作流能承接软件需求，但需求文本里的用户
   组装 A2A Message；网关策略通过后掩码，再由 A2A stub handler 调 `ChatDevUpstream.run_workflow`；
 - `list_workflows(actor, query, limit, consent_id)` 走 MCP 工具路径；`HttpChatDev` 实现
   `health()`、`list_workflows()` 与 `run_workflow()`（v0.1 live-smoke 仅用前两个）；
-- demo / live-smoke CLI 与证据导出（report、ledger、conformance cases、summary）。
+- demo / live-smoke CLI 与证据导出（report、ledger、trace、conformance cases、summary）。
 
 ## User Stories
 
@@ -33,7 +33,7 @@ ChatDev 的多角色工作流能承接软件需求，但需求文本里的用户
 9. 作为审计员，我要账本中不出现原始手机号。
 10. 作为测试者，我要 conformance cases 可被独立 oracle 的 `check-trace` 验证。
 11. 作为运维，我要 `live-smoke` 报告 `/healthz` 与 `/api/workflows` 的实测状态并标明未跑真实工作流。
-12. 作为评审者，我要 demo 输出 `report.json`、`summary.md`、审计账本与 cases。
+12. 作为评审者，我要 demo 输出 `report.json`、`summary.md`、审计账本、`trace.json` 与 cases。
 13. 作为平台工程师，我要同一条同意覆盖两个能力（capability_ids 列表）。
 14. 作为安全评审者，我要拒绝路径不调用 `ChatDevUpstream.run_workflow` / `McpToolStub.call_tool`。
 
@@ -59,7 +59,7 @@ ChatDev 的多角色工作流能承接软件需求，但需求文本里的用户
   capability_ids=("chatdev.workflow.run","chatdev.workflow.list"), purposes=("software-development",),
   data_classes=(SENSITIVE_PERSONAL, INTERNAL), allow_raw=False, expires_at="2027-12-31T23:59:59Z")`。
 - 固定 demo 时钟 `datetime(2026,12,26,12,0,tzinfo=timezone.utc)`。
-- `cli demo --out DIR` 输出同 deerflow：report.json、audit-ledger.jsonl、conformance-cases.json、summary.md；
+- `cli demo --out DIR` 输出五件套：report.json、audit-ledger.jsonl、trace.json、conformance-cases.json、summary.md；
   `live-smoke --base-url http://127.0.0.1:8640 --out FILE` 记录 healthz 与 workflows count。
 
 ## Testing Decisions
@@ -76,5 +76,12 @@ ChatDev 的多角色工作流能承接软件需求，但需求文本里的用户
 
 ## Further Notes
 
-- 上游 API 以 2026-12-26 实测为准：`/healthz` 204、`/api/workflows` 200（见基线审计）。
-- 共享核心边界见 `../docs/architecture/acps-refactored.md` §8。
+- 上游 API 以本分支 2026-12-26 `live-smoke` 实测为准：`/healthz` 204、`/api/workflows` 200
+  （42 个模板），见 `evidence/live-smoke.json` 与只读探针 `evidence/upstream-api-probe.txt`；
+  基线部署审计不含 workflow 端点。`/api/workflow/run` 的 JSON 字段取自上游源码，未实测。
+- 共享核心边界见 `../docs/architecture/acps-refactored.md` §8：v0.1 不扫描自由文本内嵌 PII；
+  声明 sensitive 但无可识别模式的字段不保证替换（§8-12），见 README/cli `BOUNDARIES`。
+- `--base-url` 只接受 `http(s)://host[:port][/path]`；含 userinfo/query/fragment 的 URL 被拒绝，
+  不得进入报告、错误或日志（`base_url` 与 `health.base_url` 同样受此约束）。
+- 账本 `ts` 取自网关时钟（`gateway.clock`），demo 固定为 `2026-12-26T12:00:00Z`，与
+  report `fixed_now`/`generated_at`、cases `now`、summary 一致。

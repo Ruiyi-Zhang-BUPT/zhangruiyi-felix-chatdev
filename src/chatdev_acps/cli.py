@@ -15,8 +15,11 @@
     ``acps-r-chatdev-live-smoke/v0.1`` 报告；不可达时如实记录 ``reachable=false``
     与 error 文本（不包含任何 token），不运行真实工作流。
 
-边界：合成数据、stub、非生产、非合规认证、未验证真实 LLM 工作流（模型网关 8080
-不可用）。详见 ``BOUNDARIES``。
+边界：合成数据、stub、非生产、非合规认证、未验证真实 LLM 工作流，以及核心架构 §8
+的 PII 扫描/替换边界。详见 ``BOUNDARIES``。
+
+``--base-url`` 只接受 ``http(s)://host[:port][/path]``：含 userinfo、query 或
+fragment 的 URL 被拒绝（退出码 1，错误文本不回显 URL，不写报告）。
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ from acps_refactored.conformance import (
 )
 from acps_refactored.gateway import ACPsGateway
 from acps_refactored.models import (
+    Capability,
     ConsentGrant,
     DataClass,
     InvocationResult,
@@ -98,7 +102,7 @@ ARTIFACT_FILES: tuple[str, ...] = (
     "summary.md",
 )
 
-LIVE_NOTE = "未运行真实工作流（模型网关 8080 不可用）"
+LIVE_NOTE = "未验证真实 LLM 工作流"
 LIVE_ENGINE = "live-health-and-catalog"
 
 BOUNDARIES: tuple[str, ...] = (
@@ -110,9 +114,14 @@ BOUNDARIES: tuple[str, ...] = (
     "非生产：本 demo 仅用于本地证据与联调，不代表生产部署、生产可用性或服务等级。",
     "非合规认证：不构成 393 号文合规认证、测评通过或法律意见。",
     "未验证真实 LLM 工作流：live-smoke 只实测 /healthz 与 /api/workflows，"
-    "未运行真实工作流（模型网关 8080 不可用）。",
+    "未运行真实工作流，也未探测模型网关是否可用。",
     "账本是本地 SM3 哈希链，只写摘要、分级与决定，不含原始载荷；"
     "无法独自发现整链重写或末尾截断。",
+    "PII 扫描边界（核心架构 §8-12）：v0.1 只对整值精确匹配的叶子字段脱敏；"
+    "task_prompt 等自由文本里内嵌的手机号、邮箱、身份证号不会被扫描或改写。",
+    "声明 sensitive 的字段若没有可识别模式，不保证被替换：本适配层无条件声明 "
+    "sensitive_personal，MASK 义务成立不代表载荷已改写；生产启用前需要核心 "
+    "fail-closed 或接入分类字典。",
 )
 
 
@@ -175,8 +184,8 @@ def _workflow_message(message_id: str, *, masked: bool) -> dict[str, Any]:
 def _case_for(
     *,
     trace_id: str,
-    capability: Any,
-    consent: Any,
+    capability: Capability,
+    consent: ConsentGrant | None,
     declared_classes: tuple[DataClass, ...],
     payload: Any,
     consent_id: str | None,
@@ -206,7 +215,7 @@ def _case_for(
 def _path_entry(
     name: str,
     *,
-    capability: Any,
+    capability: Capability,
     consent_id: str | None,
     result: InvocationResult,
 ) -> dict[str, Any]:
@@ -367,6 +376,11 @@ def run_demo(out_dir: str | Path) -> dict[str, Any]:
     deny_events = ledger.trace(RUN_DENY_TRACE)
     if len(allow_events) != 1 or len(deny_events) != 1:
         raise RuntimeError("demo invariant violated: expected one ledger event per trace")
+    for event in (*allow_events, *deny_events):
+        if event.get("ts") != _utc_iso(FIXED_NOW):
+            raise RuntimeError(
+                "demo invariant violated: ledger ts does not equal the fixed clock"
+            )
     allow_message_id = str(allow_events[0]["message_id"])
     deny_message_id = str(deny_events[0]["message_id"])
     if run_allow.forwarded_payload != _workflow_message(
@@ -507,7 +521,9 @@ def run_demo(out_dir: str | Path) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 _TOKEN_RE = re.compile(
-    r"(?i)\b(token|access_token|authorization|password|secret)=[^\s&]+"
+    r"(?i)\b(token|access_token|refresh_token|id_token|authorization|password|passwd|"
+    r"secret|api_key|apikey|key|sig|signature|x-amz-signature|x-amz-credential)"
+    r"=[^\s&]+"
 )
 _USERINFO_RE = re.compile(r"://[^/@\s]+@")
 
@@ -521,7 +537,12 @@ def _redact_error(text: str) -> str:
 def build_live_smoke_report(
     base_url: str = DEFAULT_BASE_URL, timeout: float = 10.0
 ) -> dict[str, Any]:
-    """Probe ``/healthz`` and ``/api/workflows``; always return a report (never raise)."""
+    """Probe ``/healthz`` and ``/api/workflows``; always return a report.
+
+    Probe failures are recorded as ``reachable=false`` instead of raising. A
+    ``base_url`` carrying userinfo/query/fragment raises ``ValueError`` before any
+    request or report is made, with an error message that never echoes the URL.
+    """
     client = HttpChatDev(base_url, timeout=timeout)
     report: dict[str, Any] = {
         "schema": LIVE_SMOKE_SCHEMA,
