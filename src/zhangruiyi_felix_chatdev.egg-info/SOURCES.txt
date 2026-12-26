@@ -1,0 +1,15 @@
+LICENSE
+NOTICE
+README.md
+pyproject.toml
+src/chatdev_acps/__init__.py
+src/chatdev_acps/adapter.py
+src/chatdev_acps/cli.py
+src/chatdev_acps/upstream.py
+src/zhangruiyi_felix_chatdev.egg-info/PKG-INFO
+src/zhangruiyi_felix_chatdev.egg-info/SOURCES.txt
+src/zhangruiyi_felix_chatdev.egg-info/dependency_links.txt
+src/zhangruiyi_felix_chatdev.egg-info/top_level.txt
+tests/test_demo.py
+tests/test_registration.py
+tests/test_workflow_flow.py

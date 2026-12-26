@@ -1,5 +1,7 @@
 # zhangruiyi-felix-chatdev
 
+[![CI](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-chatdev/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-chatdev/actions/workflows/ci.yml) [![CodeQL](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-chatdev/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-chatdev/actions/workflows/codeql.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 ChatDev × **ACPs-R v0.1** 的本地旁路适配项目（侧车）。不 fork、不改 ChatDev 上游：把
 「ChatDev 工作流运行」（A2A skill `chatdev.workflow.run`）与「ChatDev 模板目录」（MCP
 tool `chatdev.workflow.list`）登记到共享核心 `ACPsGateway`，由网关统一做同意、目的、
@@ -193,3 +195,11 @@ tests/                test_registration.py · test_workflow_flow.py · test_demo
 scripts/verify.sh     复核脚本
 evidence/             真实证据（demo 五件套 + oracle 结果 + live-smoke + upstream-api-probe + verify-output.txt）
 ```
+
+## 许可与上游
+
+本仓库原创代码以 **Apache License 2.0** 发布（见 `LICENSE`、`NOTICE`、`CHANGELOG.md`）。
+本仓库是研究原型，不包含上游源码；涉及的上游项目及其许可证（仅作事实说明）：
+DeerFlow（MIT）、ChatDev（Apache-2.0）、PilotDeck（AGPL-3.0-only）。若复用上游代码/素材，请遵守其相应许可证。
+
+安全披露：见 `SECURITY.md`（使用 GitHub 私密漏洞报告）；贡献指南：`CONTRIBUTING.md`。
