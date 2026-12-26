@@ -1,0 +1,196 @@
+{
+  "schema": "acps-r-conformance/v0.1",
+  "cases": [
+    {
+      "case_id": "demo-chatdev-run-allow",
+      "capability": {
+        "id": "chatdev.workflow.run",
+        "title": "ChatDev 工作流运行",
+        "description": "提交软件需求并由 ChatDev 多智能体工作流执行，返回最终消息。",
+        "binding": "a2a",
+        "input_fields": null,
+        "allowed_purposes": [
+          "software-development"
+        ],
+        "max_data_class": "sensitive_personal",
+        "allow_raw_sensitive": false,
+        "retention_days": 30
+      },
+      "actor_state": "active",
+      "consent": {
+        "consent_id": "consent-chatdev-001",
+        "subject": "operator",
+        "grantee": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_ids": [
+          "chatdev.workflow.run",
+          "chatdev.workflow.list"
+        ],
+        "purposes": [
+          "software-development"
+        ],
+        "data_classes": [
+          "sensitive_personal",
+          "internal"
+        ],
+        "allow_raw": false,
+        "expires_at": "2027-12-31T23:59:59Z",
+        "revoked": false,
+        "issuer": ""
+      },
+      "request": {
+        "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_id": "chatdev.workflow.run",
+        "purpose": "software-development",
+        "declared_classes": [
+          "sensitive_personal"
+        ],
+        "payload": {
+          "messageId": "e146f531e1324ed89a2e39f1a64b1319",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "data": {
+                "task_prompt": "做一个合规检查工具",
+                "template": "ChatDev_v1.yaml",
+                "contact_phone": "13800138000"
+              }
+            }
+          ]
+        },
+        "consent_id": "consent-chatdev-001",
+        "trace_id": "demo-chatdev-run-allow"
+      },
+      "now": "2026-12-26T12:00:00Z",
+      "observed": {
+        "allowed": true,
+        "reason_codes": [],
+        "obligations": [
+          "AUDIT",
+          "RETENTION",
+          "MASK"
+        ],
+        "effective_classes": [
+          "sensitive_personal"
+        ]
+      }
+    },
+    {
+      "case_id": "demo-chatdev-run-deny",
+      "capability": {
+        "id": "chatdev.workflow.run",
+        "title": "ChatDev 工作流运行",
+        "description": "提交软件需求并由 ChatDev 多智能体工作流执行，返回最终消息。",
+        "binding": "a2a",
+        "input_fields": null,
+        "allowed_purposes": [
+          "software-development"
+        ],
+        "max_data_class": "sensitive_personal",
+        "allow_raw_sensitive": false,
+        "retention_days": 30
+      },
+      "actor_state": "active",
+      "consent": null,
+      "request": {
+        "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_id": "chatdev.workflow.run",
+        "purpose": "software-development",
+        "declared_classes": [
+          "sensitive_personal"
+        ],
+        "payload": {
+          "messageId": "506e73196ea64e1ba6c5d9c8664903df",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "data": {
+                "task_prompt": "做一个合规检查工具",
+                "template": "ChatDev_v1.yaml",
+                "contact_phone": "13800138000"
+              }
+            }
+          ]
+        },
+        "consent_id": null,
+        "trace_id": "demo-chatdev-run-deny"
+      },
+      "now": "2026-12-26T12:00:00Z",
+      "observed": {
+        "allowed": false,
+        "reason_codes": [
+          "CONSENT_MISSING"
+        ],
+        "obligations": [],
+        "effective_classes": [
+          "sensitive_personal"
+        ]
+      }
+    },
+    {
+      "case_id": "demo-chatdev-list-allow",
+      "capability": {
+        "id": "chatdev.workflow.list",
+        "title": "ChatDev 模板目录",
+        "description": "列出 ChatDev 可运行的工作流模板，可按 query 过滤并用 limit 限制数量。",
+        "binding": "mcp",
+        "input_fields": [
+          "query",
+          "limit"
+        ],
+        "allowed_purposes": [
+          "software-development"
+        ],
+        "max_data_class": "internal",
+        "allow_raw_sensitive": false,
+        "retention_days": 30
+      },
+      "actor_state": "active",
+      "consent": {
+        "consent_id": "consent-chatdev-001",
+        "subject": "operator",
+        "grantee": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_ids": [
+          "chatdev.workflow.run",
+          "chatdev.workflow.list"
+        ],
+        "purposes": [
+          "software-development"
+        ],
+        "data_classes": [
+          "sensitive_personal",
+          "internal"
+        ],
+        "allow_raw": false,
+        "expires_at": "2027-12-31T23:59:59Z",
+        "revoked": false,
+        "issuer": ""
+      },
+      "request": {
+        "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_id": "chatdev.workflow.list",
+        "purpose": "software-development",
+        "declared_classes": [
+          "internal"
+        ],
+        "payload": {
+          "query": "deep",
+          "limit": 5
+        },
+        "consent_id": "consent-chatdev-001",
+        "trace_id": "demo-chatdev-list-allow"
+      },
+      "now": "2026-12-26T12:00:00Z",
+      "observed": {
+        "allowed": true,
+        "reason_codes": [],
+        "obligations": [
+          "AUDIT",
+          "RETENTION"
+        ],
+        "effective_classes": [
+          "internal"
+        ]
+      }
+    }
+  ]
+}

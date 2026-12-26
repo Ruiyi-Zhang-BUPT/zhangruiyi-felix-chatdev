@@ -1,0 +1,23 @@
+== ChatDev × ACPs-R verify ==
+root: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-chatdev/t03
+python: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-chatdev/.venv/bin/python
+testtools: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-testtools
+oracle python: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-testtools/.venv/bin/python
+
+== 1/4 pytest ==
+....................................................                     [100%]
+52 passed in 5.64s
+
+== 2/4 demo ==
+demo: wrote /Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-chatdev/t03/evidence/demo — cases=3 allowed=2 denied=1 masked=1 ledger_verify=[True, 3, None]
+
+== 3/4 oracle check-trace ==
+check-trace: PASS (3/3 cases matched, 0 field mismatch(es))
+check-trace: wrote /Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-chatdev/t03/evidence/demo/oracle-check-trace.json
+
+== 4/4 oracle verify-ledger ==
+verify-ledger: ok=True count=3 first_bad_seq=None
+verify-ledger: PASS (3 records, chain intact)
+verify-ledger: wrote /Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-chatdev/t03/evidence/demo/oracle-verify-ledger.json
+
+verify: PASS
