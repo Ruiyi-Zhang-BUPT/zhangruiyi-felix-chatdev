@@ -1,0 +1,15 @@
+== ChatDev upstream read-only API probe ==
+at: 2026-12-26T03:52:34Z
+scope: GET /healthz and GET /api/workflows only; no POST, no real workflow; no credentials.
+base_url: http://127.0.0.1:8640
+
+$ curl -sS -o /dev/null -w "GET /healthz -> HTTP %{http_code}\n" http://127.0.0.1:8640/healthz
+GET /healthz -> HTTP 204
+
+$ curl -sS -o <body> -w "GET /api/workflows -> HTTP %{http_code}\n" http://127.0.0.1:8640/api/workflows
+GET /api/workflows -> HTTP 200
+workflows.count: 42
+workflows.sample (first 3): data_visualization_enhanced_v2.yaml, demo_context_reset.yaml, blender_3d_builder_simple.yaml
+response shape: {"workflows": [str, ...]}
+
+note: point-in-time snapshot; /healthz can flap (one earlier probe timed out); re-run live-smoke for current availability.

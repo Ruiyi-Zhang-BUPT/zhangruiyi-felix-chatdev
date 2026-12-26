@@ -110,31 +110,37 @@ scripts/verify.sh                                    # 一键：pytest → demo 
   "health": {"status": "ok", "http_status": 204, "base_url": "http://127.0.0.1:8640"},
   "workflows": {"count": 42, "sample": ["data_visualization_enhanced_v2.yaml", "..."]},
   "engine": "live-health-and-catalog",
-  "note": "未运行真实工作流（模型网关 8080 不可用）"
+  "note": "未验证真实 LLM 工作流"
 }
 ```
 
 - 可达且目录成功：`reachable=true`，`workflows={"count": n, "sample": [...前 3]}`；
 - `ChatDevUnavailable`（连不上、超时、非预期状态码或响应形状）：如实写
   `reachable=false`、`health`/`workflows` 为 `null`（若 health 成功则保留 health）、
-  `error` 文本（URL userinfo / query token 被脱敏，不含 token）；
+  `error` 文本（经 `_redact_error` 兜底脱敏 userinfo 与常见 token 参数，不含 token）；
+- `--base-url` 只接受 `http(s)://host[:port][/path]`：含 userinfo（`user:pass@`）、query 或
+  fragment 的 URL 在 `HttpChatDev` 构造时即被 `validate_base_url` 拒绝（退出码 1、不写报告、
+  错误文本不回显 URL）；`base_url` 与 `health.base_url` 因此永不含凭据；
 - 只要报告写出就返回 0；`workflows.count` / `sample` 是上游模板目录的实测快照，重跑可能变化。
 
 ## 证据（`evidence/`）
 
-全部由真实命令产生并提交；本次结果是 2026-12-26 在当前工作区跑出的。
+全部由真实命令产生并提交；本次结果由 ticket/04 worktree（与主检出同一提交）于 2026-12-26
+跑出。证据内产物路径为仓库相对路径，`verify-output.txt` 的 `root` 指向主检出，不再包含
+worktree 绝对路径。
 
 | 文件 | 内容 / 本次结果 |
 | --- | --- |
-| `evidence/verify-output.txt` | `scripts/verify.sh` 的完整输出：pytest **52 passed**；demo；oracle check-trace **3/3 PASS**；oracle verify-ledger **ok=True count=3** |
-| `evidence/demo/report.json` | `engine=stub`；counts `{cases:3, allowed:2, denied:1, masked:1}`；`reason_codes={"CONSENT_MISSING":1}`；`trace_ids` 三条；`ledger_verify=[true,3,null]`；6 条 `boundaries` |
-| `evidence/demo/audit-ledger.jsonl` | 3 条 SM3 链记录（seq 1–3：allow / deny / allow），无原始手机号 |
-| `evidence/demo/trace.json` | 三条 trace_id 各 1 条 `interaction.decision` 事件 |
+| `evidence/verify-output.txt` | `scripts/verify.sh` 的完整输出：pytest **65 passed**；demo；oracle check-trace **3/3 PASS**；oracle verify-ledger **ok=True count=3** |
+| `evidence/demo/report.json` | `engine=stub`；counts `{cases:3, allowed:2, denied:1, masked:1}`；`reason_codes={"CONSENT_MISSING":1}`；`trace_ids` 三条；`ledger_verify=[true,3,null]`；8 条 `boundaries` |
+| `evidence/demo/audit-ledger.jsonl` | 3 条 SM3 链记录（seq 1–3：allow / deny / allow），三条 `ts` 均为 `2026-12-26T12:00:00Z`，无原始手机号 |
+| `evidence/demo/trace.json` | 三条 trace_id 各 1 条 `interaction.decision` 事件，`ts` 同为固定时钟 |
 | `evidence/demo/conformance-cases.json` | 3 条 `acps-r-conformance/v0.1` 用例（allow / deny / list-allow） |
 | `evidence/demo/summary.md` | demo 人读摘要（路径表 + 计数 + 边界） |
 | `evidence/demo/oracle-check-trace.json` | `{"schema":"acps-oracle-check-trace/v0.1","cases":3,"passed":3,"mismatches":[]}` |
-| `evidence/demo/oracle-verify-ledger.json` | `{"ok":true,"count":3,"first_bad_seq":null,...}` |
-| `evidence/live-smoke.json` | 实测 `127.0.0.1:8640`：`reachable=true`，`health=ok/204`，`workflows.count=42`，sample 3 条，`note` 注明未跑真实工作流 |
+| `evidence/demo/oracle-verify-ledger.json` | `{"ok":true,"count":3,"first_bad_seq":null,...}`，`ledger` 为相对路径 `evidence/demo/audit-ledger.jsonl` |
+| `evidence/live-smoke.json` | 实测 `127.0.0.1:8640`：`reachable=true`，`health=ok/204`，`workflows.count=42`，sample 3 条，`note=未验证真实 LLM 工作流` |
+| `evidence/upstream-api-probe.txt` | 只读 curl 探针：`GET /healthz` → 204、`GET /api/workflows` → 200 且 count=42（无 POST、无敏感数据），作为「本分支 live-smoke 实测」的原始记录 |
 
 复跑顺序（与 `scripts/verify.sh` 相同）：
 
@@ -148,9 +154,12 @@ PYTHONPATH=../zhangruiyi-felix-testtools/src ../zhangruiyi-felix-testtools/.venv
 PYTHONPATH=src .venv/bin/python -m chatdev_acps.cli live-smoke --out evidence/live-smoke.json
 ```
 
-稳定性：demo 的计数、理由码、trace_id、`case_id`、决定稳定；每次运行 A2A Message 的
-`messageId` 会重新生成（账本、trace、report、cases 同步一致）。live 的 `at`、workflow
-数量与 sample 随上游实测变化。
+稳定性：demo 的计数、理由码、trace_id、`case_id`、决定与全部时间戳稳定：账本 / trace 的
+`ts` 由网关 `gateway.clock` 固定为 `2026-12-26T12:00:00Z`，与 `report.json` 的
+`generated_at`/`fixed_now`、`conformance-cases.json` 的 `now`、`summary.md` 一致。每次运行
+A2A Message 的 `messageId` 仍会重新生成，因此账本 / trace / report / cases 中依赖
+`messageId` 的字节与哈希随运行变化（账本、trace、report、cases 同步一致）。live 的 `at`、
+workflow 数量与 sample 随上游实测变化。
 
 ## 边界（必须随结论一并引用）
 
@@ -161,12 +170,18 @@ PYTHONPATH=src .venv/bin/python -m chatdev_acps.cli live-smoke --out evidence/li
   ChatDev 工作流；stub 结果不代表真实模型质量。
 - **非生产**：demo 与 live-smoke 只是本地证据与联调，不代表生产部署或服务等级。
 - **非合规认证**：测试 / oracle 通过不构成符合 393 号文的合规认证或法律意见；393 官方全文未取得。
-- **未验证真实 LLM 工作流**：`live-smoke` 只实测 `/healthz` 与 `/api/workflows`；真实工作流
-  run 未验收（模型网关 8080 不可用，见 ADR 0003）。模型网关恢复后需补真实验收，方可声称
-  「真实多智能体工作流已验收」。
 - **账本边界**：本地 SM3 哈希链只写摘要/分级/决定；无法独自发现整链重写或末尾截断。
-- **不改上游 / 不改核心**：ticket 03 只新增 `src/chatdev_acps/cli.py`、`tests/test_demo.py`、
-  `scripts/verify.sh`、`evidence/` 与 `README.md`；`adapter.py`、`upstream.py` 与共享核心未改。
+- **PII 扫描边界（同核心架构 §8-12）**：v0.1 只对整值精确匹配的叶子字段脱敏；`task_prompt`
+  这类自由文本里内嵌的手机号、邮箱、身份证号**不会被扫描或改写**（见评审 W1）。
+- **声明 sensitive 不保证替换（同核心架构 §8-12）**：本适配层无条件声明 `sensitive_personal`，
+  但声明敏感而字段没有可识别模式时，核心 v0.1 会放行且不发生替换——`MASK` 义务与账本
+  `masked=true` 不代表载荷已改写。生产启用前需要核心 fail-closed 或接入分类字典；
+  不得据此宣称「需求文本里的个人数据已脱敏」。
+- **未验证真实 LLM 工作流**：`live-smoke` 只实测 `/healthz` 与 `/api/workflows`；真实工作流
+  run 未验收，模型网关可用性未探测（见 ADR 0003）。在补真实验收前不宣称
+  「真实多智能体工作流已验收」。
+- **不改上游 / 不改核心**：本仓库只修改侧车 `src/chatdev_acps/`、测试、脚本、证据与文档；
+  ChatDev 上游与共享核心未改。
 
 ## 目录
 
@@ -176,5 +191,5 @@ docs/                 立项书 · 设计自答 · ADR · agents 指南
 src/chatdev_acps/     upstream.py · adapter.py · cli.py
 tests/                test_registration.py · test_workflow_flow.py · test_demo.py
 scripts/verify.sh     复核脚本
-evidence/             真实证据（demo 五件套 + oracle 结果 + live-smoke + verify-output.txt）
+evidence/             真实证据（demo 五件套 + oracle 结果 + live-smoke + upstream-api-probe + verify-output.txt）
 ```

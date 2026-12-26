@@ -7,4 +7,7 @@ ChatDev 2.0 的部署、控制面板与验收资产已在 `chatdev-enterprise` �
 ## 后果
 
 - 直接绕过适配层调用 `127.0.0.1:8640` 不在门禁内；验收报告写明。
-- 上游 API 字段（`/api/workflows`、`/api/workflow/run`）以 2026-12-26 实测为准；变更时按契约重测。
+- 上游 API 字段以 2026-12-26 本分支实测为准：`GET /healthz` 204、`GET /api/workflows` 200
+  （`{"workflows": [...]}`，见 `evidence/live-smoke.json` 与 `evidence/upstream-api-probe.txt`）；
+  `POST /api/workflow/run` 的 JSON 字段（`yaml_file`/`task_prompt`/`session_name`）取自上游源码，
+  尚未实测，启用前必须复测。上游变更时按契约重测。
