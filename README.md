@@ -104,7 +104,7 @@ scripts/verify.sh                                    # 一键：pytest → demo 
 ```json
 {
   "schema": "acps-r-chatdev-live-smoke/v0.1",
-  "at": "2026-12-26T03:43:04Z",
+  "at": "2026-12-26T03:43:47Z",
   "base_url": "http://127.0.0.1:8640",
   "reachable": true,
   "health": {"status": "ok", "http_status": 204, "base_url": "http://127.0.0.1:8640"},
