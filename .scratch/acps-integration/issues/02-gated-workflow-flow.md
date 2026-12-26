@@ -6,12 +6,16 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 正向：stub 收到 `contact_phone == "138****8000"`，返回 `final_message`；`allowed=True`
-- [ ] 正向：`ledger.verify()` 通过、trace 可查、账本无原手机号
-- [ ] 负向：无同意 → CONSENT_MISSING；未登记 actor → ACTOR_NOT_ACTIVE；撤销 → CONSENT_REVOKED；
+- [x] 正向：stub 收到 `contact_phone == "138****8000"`，返回 `final_message`；`allowed=True`
+- [x] 正向：`ledger.verify()` 通过、trace 可查、账本无原手机号
+- [x] 负向：无同意 → CONSENT_MISSING；未登记 actor → ACTOR_NOT_ACTIVE；撤销 → CONSENT_REVOKED；
       下游 calls 为空，deny 审计存在
-- [ ] declared internal 且同意不含 internal → CONSENT_CLASS_MISMATCH；补齐后 allowed
-- [ ] `list_workflows` 正向/负向；传入越界字段 → FIELD_NOT_REGISTERED
-- [ ] 既有测试仍绿
+- [x] declared internal 且同意不含 internal → CONSENT_CLASS_MISMATCH；补齐后 allowed
+- [x] `list_workflows` 正向/负向；传入越界字段 → FIELD_NOT_REGISTERED
+- [x] 既有测试仍绿
+
+## Comments
+
+- 2026-12-26 lead: 已合并；全量 41 passed。
