@@ -7,7 +7,7 @@ oracle python: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zha
 
 == 1/4 pytest ==
 .................................................................        [100%]
-65 passed in 6.13s
+65 passed in 6.15s
 
 == 2/4 demo ==
 demo: wrote evidence/demo — cases=3 allowed=2 denied=1 masked=1 ledger_verify=[True, 3, None]
