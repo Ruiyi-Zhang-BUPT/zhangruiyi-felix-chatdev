@@ -7,10 +7,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `ChatDevUpstream` Protocol、`StubChatDev`、`HttpChatDev` 基础实现
-- [ ] `ChatDevACPS(gateway, upstream).register()` 登记 A2A card 与 MCP tools
-- [ ] 常量 AIC / capability id / purpose 正确；AIC 校验通过
-- [ ] 测试断言绑定、用途、级别、字段白名单、`discover` 结果
-- [ ] 无外网、无真实 LLM 依赖
+- [x] `ChatDevUpstream` Protocol、`StubChatDev`、`HttpChatDev` 基础实现
+- [x] `ChatDevACPS(gateway, upstream).register()` 登记 A2A card 与 MCP tools
+- [x] 常量 AIC / capability id / purpose 正确；AIC 校验通过
+- [x] 测试断言绑定、用途、级别、字段白名单、`discover` 结果
+- [x] 无外网、无真实 LLM 依赖
+
+## Comments
+
+- 2026-12-26 lead: 已合并 integration/acps-integration；23 passed。
