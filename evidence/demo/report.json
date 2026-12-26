@@ -57,7 +57,7 @@
       ],
       "audit_seq": 1,
       "forwarded_payload": {
-        "messageId": "e146f531e1324ed89a2e39f1a64b1319",
+        "messageId": "31de977c54f24fe7940889bcc6140548",
         "role": "ROLE_USER",
         "parts": [
           {
@@ -71,7 +71,7 @@
       },
       "result": {
         "kind": "message",
-        "messageId": "5231c098841d48a3b0c67bbbc69622a4",
+        "messageId": "3fc19a1a44af425eb775dcc5c0969f8f",
         "role": "ROLE_AGENT",
         "parts": [
           {
