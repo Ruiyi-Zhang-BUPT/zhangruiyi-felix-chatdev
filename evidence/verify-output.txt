@@ -1,9 +1,9 @@
 == ChatDev × ACPs-R verify ==
-root: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-chatdev
+root: zhangruiyi-felix-chatdev
 paths: repo-relative (evidence/)
-python: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-chatdev/.venv/bin/python
-testtools: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-testtools
-oracle python: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-testtools/.venv/bin/python
+python: zhangruiyi-felix-chatdev/.venv/bin/python
+testtools: zhangruiyi-felix-testtools
+oracle python: zhangruiyi-felix-testtools/.venv/bin/python
 
 == 1/4 pytest ==
 .................................................................        [100%]
