@@ -1,0 +1,146 @@
+{
+  "schema": "acps-r-chatdev-demo-report/v0.1",
+  "version": "0.1.0",
+  "generated_at": "2026-12-26T12:00:00Z",
+  "fixed_now": "2026-12-26T12:00:00Z",
+  "engine": "stub",
+  "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+  "agent": "1.2.156.3088.1.1.34C2.478BE0.3GF547.07QJ",
+  "counts": {
+    "cases": 3,
+    "allowed": 2,
+    "denied": 1,
+    "masked": 1
+  },
+  "reason_codes": {
+    "CONSENT_MISSING": 1
+  },
+  "trace_ids": [
+    "demo-chatdev-run-allow",
+    "demo-chatdev-run-deny",
+    "demo-chatdev-list-allow"
+  ],
+  "ledger_verify": [
+    true,
+    3,
+    null
+  ],
+  "ledger": {
+    "verify": [
+      true,
+      3,
+      null
+    ]
+  },
+  "ledger_file": "audit-ledger.jsonl",
+  "trace_file": "trace.json",
+  "cases_file": "conformance-cases.json",
+  "summary_file": "summary.md",
+  "paths": [
+    {
+      "name": "run-workflow-allow",
+      "trace_id": "demo-chatdev-run-allow",
+      "binding": "a2a",
+      "capability_id": "chatdev.workflow.run",
+      "purpose": "software-development",
+      "consent_id": "consent-chatdev-001",
+      "allowed": true,
+      "masked": true,
+      "obligations": [
+        "AUDIT",
+        "RETENTION",
+        "MASK"
+      ],
+      "reason_codes": [],
+      "effective_classes": [
+        "sensitive_personal"
+      ],
+      "audit_seq": 1,
+      "forwarded_payload": {
+        "messageId": "31de977c54f24fe7940889bcc6140548",
+        "role": "ROLE_USER",
+        "parts": [
+          {
+            "data": {
+              "task_prompt": "做一个合规检查工具",
+              "template": "ChatDev_v1.yaml",
+              "contact_phone": "138****8000"
+            }
+          }
+        ]
+      },
+      "result": {
+        "kind": "message",
+        "messageId": "3fc19a1a44af425eb775dcc5c0969f8f",
+        "role": "ROLE_AGENT",
+        "parts": [
+          {
+            "data": {
+              "status": "completed",
+              "final_message": "[stub] 做一个合规检查工具",
+              "engine": "stub",
+              "session_name": "acps-session"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-workflow-deny",
+      "trace_id": "demo-chatdev-run-deny",
+      "binding": "a2a",
+      "capability_id": "chatdev.workflow.run",
+      "purpose": "software-development",
+      "consent_id": null,
+      "allowed": false,
+      "masked": false,
+      "obligations": [],
+      "reason_codes": [
+        "CONSENT_MISSING"
+      ],
+      "effective_classes": [
+        "sensitive_personal"
+      ],
+      "audit_seq": 2,
+      "forwarded_payload": null,
+      "result": null
+    },
+    {
+      "name": "list-workflows-allow",
+      "trace_id": "demo-chatdev-list-allow",
+      "binding": "mcp",
+      "capability_id": "chatdev.workflow.list",
+      "purpose": "software-development",
+      "consent_id": "consent-chatdev-001",
+      "allowed": true,
+      "masked": false,
+      "obligations": [
+        "AUDIT",
+        "RETENTION"
+      ],
+      "reason_codes": [],
+      "effective_classes": [
+        "internal"
+      ],
+      "audit_seq": 3,
+      "forwarded_payload": {
+        "query": "deep",
+        "limit": 5
+      },
+      "result": {
+        "workflows": [
+          "deep_research_v1.yaml"
+        ],
+        "count": 1
+      }
+    }
+  ],
+  "boundaries": [
+    "合成数据：任务文本、手机号与同意凭据均为演示用合成数据，不含真实个人信息；conformance-cases.json 按核心约定保留合成原始请求快照供独立 oracle 复核，其余证据文件不含原始手机号。",
+    "stub：engine=stub，ChatDev 上游为进程内 StubChatDev 降级桩，返回固定结果，未调用真实 LLM 或真实 ChatDev 工作流。",
+    "非生产：本 demo 仅用于本地证据与联调，不代表生产部署、生产可用性或服务等级。",
+    "非合规认证：不构成 393 号文合规认证、测评通过或法律意见。",
+    "未验证真实 LLM 工作流：live-smoke 只实测 /healthz 与 /api/workflows，未运行真实工作流（模型网关 8080 不可用）。",
+    "账本是本地 SM3 哈希链，只写摘要、分级与决定，不含原始载荷；无法独自发现整链重写或末尾截断。"
+  ]
+}

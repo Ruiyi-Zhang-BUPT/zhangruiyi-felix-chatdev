@@ -1,0 +1,6 @@
+{
+  "schema": "acps-oracle-check-trace/v0.1",
+  "cases": 3,
+  "passed": 3,
+  "mismatches": []
+}
